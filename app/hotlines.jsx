@@ -1,162 +1,314 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import BottomNavigation from './components/BottomNavigation';
-import { Linking } from 'react-native';
+import { useTheme } from '../context/ThemeContext';
+import { dialNumber, useEmergency } from '../context/EmergencyContext';
+import { Fonts, LAYOUT } from '../constants/theme';
 
-const hotlines = [
-  {
-    id: 1,
-    name: 'Police Emergency',
-    number: '911',
-    icon: 'shield',
-  },
-  {
-    id: 2,
-    name: 'Medical Emergency',
-    number: '911',
-    icon: 'plus-square',
-  },
-  {
-    id: 3,
-    name: 'Fire Department',
-    number: '911',
-    icon: 'flag',
-  },
-  {
-    id: 4,
-    name: 'Poison Control',
-    number: '1-800-222-1222',
-    icon: 'alert-triangle',
-  },
-  {
-    id: 5,
-    name: 'Coast Guard',
-    number: '1-800-424-8802',
-    icon: 'anchor',
-  },
-  {
-    id: 6,
-    name: 'Domestic Violence Hotline',
-    number: '1-800-799-SAFE',
-    icon: 'home',
-  },
-];
+function getTonePalette(tone, theme) {
+  switch (tone) {
+    case 'sos':
+      return {
+        badgeBg: theme.sosSurface,
+        badgeText: theme.sos,
+        callBg: theme.sos,
+        callBorder: theme.sos,
+        callText: '#ffffff',
+      };
+    case 'blue':
+      return {
+        badgeBg: theme.surfaceChip,
+        badgeText: theme.secondary,
+        callBg: theme.secondaryCallBg,
+        callBorder: theme.secondaryBorder,
+        callText: theme.secondary,
+      };
+    case 'lime':
+      return {
+        badgeBg: theme.accentSurface,
+        badgeText: theme.accent,
+        callBg: theme.readySurface,
+        callBorder: theme.accentBorder,
+        callText: theme.accent,
+      };
+    default:
+      return {
+        badgeBg: theme.amberSurface,
+        badgeText: theme.amber,
+        callBg: theme.amberSurface,
+        callBorder: theme.amberBorder,
+        callText: theme.amber,
+      };
+  }
+}
 
-const HotlineItem = ({ name, number, icon }) => {
+const HotlineItem = ({ item, theme }) => {
+  const palette = getTonePalette(item.tone, theme);
+
   const handleCall = () => {
-    Linking.openURL(`tel:${number}`);
+    dialNumber(item.dial || item.number, item.name);
   };
 
   return (
-    <View style={styles.hotlineItem}>
-      <View style={styles.leftContent}>
-        <View style={styles.iconContainer}>
-          <Feather name={icon} size={24} color="#ff1744" />
+    <Pressable
+      onPress={handleCall}
+      style={({ pressed }) => [
+        styles.hotlineCard,
+        {
+          backgroundColor: theme.surface,
+          borderColor: theme.borderStrong,
+          opacity: pressed ? 0.9 : 1,
+        },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={`Call ${item.name} at ${item.number}`}
+    >
+      <View style={styles.leftRow}>
+        <View style={[styles.codeCircle, { backgroundColor: palette.badgeBg }]}>
+          <Text style={[styles.codeText, { color: palette.badgeText }]}>
+            {item.code}
+          </Text>
         </View>
-        <View>
-          <Text style={styles.hotlineName}>{name}</Text>
-          <Text style={styles.hotlineNumber}>{number}</Text>
+
+        <View style={styles.textBlock}>
+          <Text style={[styles.hotlineName, { color: theme.text }]}>
+            {item.name}
+          </Text>
+          <Text style={[styles.hotlineNumber, { color: theme.subtext }]}>
+            {item.number}
+          </Text>
         </View>
       </View>
-      <Pressable onPress={handleCall} style={styles.callButton}>
-        <Text style={styles.callButtonText}>Call Now</Text>
+
+      <Pressable
+        onPress={handleCall}
+        style={({ pressed }) => [
+          styles.callPill,
+          {
+            backgroundColor: palette.callBg,
+            borderColor: palette.callBorder,
+            opacity: pressed ? 0.84 : 1,
+          },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={`Dial ${item.number}`}
+      >
+        <Text style={[styles.callPillText, { color: palette.callText }]}>
+          CALL
+        </Text>
       </Pressable>
-    </View>
+    </Pressable>
   );
 };
 
-const HotlinesScreen = () => {
+export default function HotlinesScreen() {
+  const router = useRouter();
+  const { theme } = useTheme();
+  const { hotlines } = useEmergency();
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Emergency Hotlines</Text>
-      </View>
-      
-      <View style={styles.content}>
-        {hotlines.map((hotline) => (
-          <HotlineItem
-            key={hotline.id}
-            name={hotline.name}
-            number={hotline.number}
-            icon={hotline.icon}
-          />
-        ))}
-      </View>
-      
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: theme.background }]}
+      edges={['top']}
+    >
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header matching sos-1.svg Phone 2 */}
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={[styles.eyebrow, { color: theme.accent }]}>
+              HOTLINES.JSX
+            </Text>
+            <Text style={[styles.title, { color: theme.text }]}>
+              Emergency Lines
+            </Text>
+          </View>
+
+          <Pressable
+            onPress={() => router.push('/sosBOTTON')}
+            style={({ pressed }) => [
+              styles.sosMiniBtn,
+              {
+                backgroundColor: theme.sosSurface,
+                borderColor: theme.sosBorder,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Trigger 10-second SOS countdown"
+          >
+            <View style={[styles.sosMiniDot, { backgroundColor: theme.sos }]} />
+            <Text style={[styles.sosMiniText, { color: theme.sosBright }]}>
+              SOS
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Status strip */}
+        <View
+          style={[
+            styles.directStrip,
+            {
+              backgroundColor: theme.readySurface,
+              borderColor: theme.accentBorder,
+            },
+          ]}
+        >
+          <Feather name="phone-outgoing" size={14} color={theme.accent} />
+          <Text style={[styles.directStripText, { color: theme.subtext }]}>
+            ONE-TAP DIRECT DIALING ·{' '}
+            <Text style={{ color: theme.accent }}>TEL: LINKING READY</Text>
+          </Text>
+        </View>
+
+        {/* Hotline Directory */}
+        <View style={styles.listWrap}>
+          {hotlines.map((hotline) => (
+            <HotlineItem key={hotline.id} item={hotline} theme={theme} />
+          ))}
+        </View>
+      </ScrollView>
+
       <BottomNavigation currentScreen="Hotlines" />
     </SafeAreaView>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  container: {
+  safe: {
     flex: 1,
-    backgroundColor: '#fafafa',
   },
-  header: {
-    height: 64,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-    backgroundColor: '#fff',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#222',
+  scroll: {
+    flex: 1,
   },
   content: {
-    flex: 1,
-    padding: 16,
+    width: '100%',
+    maxWidth: LAYOUT.maxWidth,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 112,
   },
-  hotlineItem: {
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+  },
+  eyebrow: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    letterSpacing: 1.5,
+    marginBottom: 6,
+  },
+  title: {
+    fontFamily: Fonts.sans,
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.6,
+  },
+  sosMiniBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: 4,
+  },
+  sosMiniDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    marginRight: 6,
+  },
+  sosMiniText: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+  },
+  directStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 16,
+  },
+  directStripText: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    marginLeft: 8,
+  },
+  listWrap: {
+    width: '100%',
+  },
+  hotlineCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#f0f0f0',
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    marginBottom: 12,
   },
-  leftContent: {
+  leftRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    marginRight: 12,
   },
-  iconContainer: {
+  codeCircle: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#ffe5ea',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    justifyContent: 'center',
+    marginRight: 14,
+  },
+  codeText: {
+    fontFamily: Fonts.mono,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  textBlock: {
+    flex: 1,
   },
   hotlineName: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#222',
+    fontFamily: Fonts.sans,
+    fontSize: 15,
+    fontWeight: '700',
     marginBottom: 4,
   },
   hotlineNumber: {
-    fontSize: 14,
-    color: '#666',
+    fontFamily: Fonts.mono,
+    fontSize: 12,
+    letterSpacing: 0.4,
   },
-  callButton: {
-    backgroundColor: '#ff1744',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
+  callPill: {
+    minWidth: 66,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  callButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 14,
+  callPillText: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.1,
   },
 });
-
-export default HotlinesScreen;

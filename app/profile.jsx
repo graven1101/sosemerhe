@@ -1,397 +1,838 @@
 import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
+  Modal,
   Pressable,
-  Dimensions,
+  ScrollView,
+  StyleSheet,
   Switch,
-  Image,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BottomNavigation from './components/BottomNavigation';
+import { useTheme } from '../context/ThemeContext';
+import {
+  dialNumber,
+  smsNumber,
+  useEmergency,
+} from '../context/EmergencyContext';
+import { Fonts, LAYOUT } from '../constants/theme';
 
-const { width } = Dimensions.get('window');
-
-const EmergencyContactRow = ({ contact, onCall, onMessage }) => (
-  <View style={styles.contactRow}>
-    <View style={styles.contactLeft}>
-      <View style={styles.contactAvatarPlaceholder}>
-        {contact.avatar ? (
-          <Image source={{ uri: contact.avatar }} style={styles.contactAvatar} />
-        ) : (
-          <Feather name="user" size={20} color="#bdbdbd" />
-        )}
-      </View>
-      <View style={{ marginLeft: 12 }}>
-        <Text style={styles.contactName}>{contact.name}</Text>
-        <Text style={styles.contactRole}>{contact.role}</Text>
-      </View>
-    </View>
-
-    <View style={styles.contactActions}>
-      <Pressable style={styles.iconButton} onPress={onCall}>
-        <Feather name="phone" size={18} color="#333" />
-      </Pressable>
-      <Pressable style={styles.iconButton} onPress={onMessage}>
-        <Feather name="message-circle" size={18} color="#333" />
-      </Pressable>
-    </View>
-  </View>
-);
-
-const ProfileScreen = () => {
+export default function ProfileScreen() {
   const router = useRouter();
-  const [pushEnabled, setPushEnabled] = useState(true);
+  const { isDarkMode, toggleDarkMode, theme } = useTheme();
+  const {
+    profile,
+    updateProfile,
+    contacts,
+    pushEnabled,
+    setPushEnabled,
+    hapticEnabled,
+    setHapticEnabled,
+    autoSmsEnabled,
+    setAutoSmsEnabled,
+  } = useEmergency();
 
-  const contacts = [
-    { id: '1', name: 'Maria Rodriguez', role: 'Mother' },
-    { id: '2', name: 'Daniel Lee', role: 'Spouse' },
-  ];
+  const [editVisible, setEditVisible] = useState(false);
+  const [draftName, setDraftName] = useState(profile.name);
+  const [draftPhone, setDraftPhone] = useState(profile.phone);
+  const [draftBlood, setDraftBlood] = useState(profile.bloodType);
+  const [draftAllergies, setDraftAllergies] = useState(profile.allergies);
+
+  const openEditModal = () => {
+    setDraftName(profile.name);
+    setDraftPhone(profile.phone);
+    setDraftBlood(profile.bloodType);
+    setDraftAllergies(profile.allergies);
+    setEditVisible(true);
+  };
+
+  const saveEdit = () => {
+    updateProfile({
+      name: draftName.trim() || profile.name,
+      phone: draftPhone.trim() || profile.phone,
+      bloodType: draftBlood.trim() || profile.bloodType,
+      allergies: draftAllergies.trim() || profile.allergies,
+    });
+    setEditVisible(false);
+  };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Pressable style={styles.headerBack} onPress={() => router.back()}>
-          <Feather name="arrow-left" size={20} color="#222" />
-        </Pressable>
-        <Text style={styles.headerTitle}>Profile</Text>
-      </View>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: theme.background }]}
+      edges={['top']}
+    >
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={[styles.eyebrow, { color: theme.secondary }]}>
+              PROFILE.JSX
+            </Text>
+            <Text style={[styles.title, { color: theme.text }]}>
+              Responder ID
+            </Text>
+          </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.profileCard}>
-          <View style={styles.avatarWrap}>
-            <View style={styles.avatarPlaceholder}>
-              <Feather name="image" size={36} color="#e99" />
+          <Pressable
+            onPress={openEditModal}
+            style={({ pressed }) => [
+              styles.editPill,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.accentBorder,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+          >
+            <Feather name="edit-2" size={13} color={theme.accent} />
+            <Text style={[styles.editPillText, { color: theme.accent }]}>
+              EDIT ID
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Medical & ID Card matching sos-2.svg Phone 2 */}
+        <View
+          style={[
+            styles.idCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.borderStrong,
+            },
+          ]}
+        >
+          <Text style={[styles.cardEyebrow, { color: theme.secondary }]}>
+            PROFILE.JSX · MEDICAL ID
+          </Text>
+
+          <View style={styles.idHeroRow}>
+            <View
+              style={[
+                styles.idCircle,
+                {
+                  backgroundColor: theme.surfaceChip,
+                  borderColor: theme.accentBorder,
+                },
+              ]}
+            >
+              <Text style={[styles.idCircleText, { color: theme.accent }]}>
+                ID
+              </Text>
             </View>
-            <Text style={styles.profileName}>Sophia Rodriguez</Text>
-            <View style={styles.badgeRow}>
-              <Feather name="award" size={14} color="#ff6b81" />
-              <Text style={styles.badgeText}> Certified First Responder</Text>
+
+            <View style={styles.idHeroText}>
+              <Text style={[styles.idTitle, { color: theme.text }]}>
+                Medical &amp; ID Card
+              </Text>
+              <Text style={[styles.idSub, { color: theme.muted }]}>
+                Ready for responders · {profile.name}
+              </Text>
             </View>
-            <Pressable style={styles.editButton}>
-              <Text style={styles.editButtonText}>Edit Profile</Text>
+          </View>
+
+          <View
+            style={[
+              styles.responderBadge,
+              {
+                backgroundColor: theme.readySurface,
+                borderColor: theme.accentBorder,
+              },
+            ]}
+          >
+            <Feather name="award" size={13} color={theme.accent} />
+            <Text style={[styles.responderBadgeText, { color: theme.accent }]}>
+              {profile.badge.toUpperCase()}
+            </Text>
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+          <View style={styles.kvRow}>
+            <Text style={[styles.kvKey, { color: theme.subtext }]}>
+              BLOOD TYPE · ALLERGIES
+            </Text>
+            <Text style={[styles.kvVal, { color: theme.textSecondary }]}>
+              {profile.bloodType} · {profile.allergies}
+            </Text>
+          </View>
+
+          <View style={styles.kvRow}>
+            <Text style={[styles.kvKey, { color: theme.subtext }]}>
+              NAVIGATION
+            </Text>
+            <Text style={[styles.kvVal, { color: theme.accent }]}>
+              Expo Router
+            </Text>
+          </View>
+
+          <View style={styles.kvRow}>
+            <Text style={[styles.kvKey, { color: theme.subtext }]}>
+              PLATFORM
+            </Text>
+            <Text style={[styles.kvVal, { color: theme.textSecondary }]}>
+              Android · iOS
+            </Text>
+          </View>
+        </View>
+
+        {/* Contact Information */}
+        <View
+          style={[
+            styles.panelCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.borderStrong,
+            },
+          ]}
+        >
+          <Text style={[styles.panelEyebrow, { color: theme.accent }]}>
+            DISPATCH CONTACT DETAILS
+          </Text>
+
+          <View style={styles.infoRow}>
+            <Feather name="mail" size={16} color={theme.subtext} />
+            <Text style={[styles.infoText, { color: theme.textSecondary }]}>
+              {profile.email}
+            </Text>
+          </View>
+
+          <View style={styles.infoRow}>
+            <Feather name="phone" size={16} color={theme.subtext} />
+            <Text style={[styles.infoText, { color: theme.textSecondary }]}>
+              {profile.phone}
+            </Text>
+          </View>
+
+          <View style={styles.infoRow}>
+            <Feather name="map-pin" size={16} color={theme.subtext} />
+            <Text style={[styles.infoText, { color: theme.textSecondary }]}>
+              {profile.address}
+            </Text>
+          </View>
+        </View>
+
+        {/* Synced Emergency Contacts */}
+        <View
+          style={[
+            styles.panelCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.borderStrong,
+            },
+          ]}
+        >
+          <View style={styles.panelHeaderRow}>
+            <Text style={[styles.panelEyebrow, { color: theme.accent }]}>
+              SYNCED SOS CONTACTS
+            </Text>
+            <Pressable onPress={() => router.push('/contacts')}>
+              <Text style={[styles.manageLink, { color: theme.secondary }]}>
+                MANAGE
+              </Text>
             </Pressable>
           </View>
-        </View>
 
-        <View style={styles.infoCard}>
-          <Text style={styles.cardTitle}>Contact Information</Text>
+          {contacts.slice(0, 3).map((contact, idx) => (
+            <View
+              key={contact.id}
+              style={[
+                styles.contactRow,
+                idx > 0 && {
+                  borderTopWidth: 1,
+                  borderTopColor: theme.border,
+                },
+              ]}
+            >
+              <View style={styles.contactLeft}>
+                <View
+                  style={[
+                    styles.miniCode,
+                    { backgroundColor: theme.surfaceChip },
+                  ]}
+                >
+                  <Text style={[styles.miniCodeText, { color: theme.accent }]}>
+                    {contact.code}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={[styles.contactName, { color: theme.text }]}>
+                    {contact.name}
+                  </Text>
+                  <Text style={[styles.contactRole, { color: theme.subtext }]}>
+                    {contact.label} · {contact.role}
+                  </Text>
+                </View>
+              </View>
 
-          <View style={styles.infoRow}>
-            <Feather name="mail" size={18} color="#777" />
-            <Text style={styles.infoText}>sophia.r@example.com</Text>
-          </View>
-
-          <View style={styles.infoRow}>
-            <Feather name="phone" size={18} color="#777" />
-            <Text style={styles.infoText}>+1 (555) 123-4567</Text>
-          </View>
-
-          <View style={styles.infoRow}>
-            <Feather name="map-pin" size={18} color="#777" />
-            <Text style={styles.infoText}>123 Oak Avenue, City, State, 12345</Text>
-          </View>
-        </View>
-
-        <Text style={[styles.sectionTitle, { marginTop: 12 }]}>Emergency Contacts</Text>
-        <View style={styles.contactsCard}>
-          {contacts.map((c) => (
-            <EmergencyContactRow
-              key={c.id}
-              contact={c}
-              onCall={() => {
-                /* implement call flow */
-              }}
-              onMessage={() => {
-                /* implement message flow */
-              }}
-            />
+              <View style={styles.contactBtnRow}>
+                <Pressable
+                  onPress={() => dialNumber(contact.phone, contact.name)}
+                  style={[
+                    styles.smallIconBtn,
+                    {
+                      backgroundColor: theme.canvasDeep,
+                      borderColor: theme.borderStrong,
+                    },
+                  ]}
+                >
+                  <Feather name="phone" size={14} color={theme.accent} />
+                </Pressable>
+                <Pressable
+                  onPress={() => smsNumber(contact.phone)}
+                  style={[
+                    styles.smallIconBtn,
+                    {
+                      backgroundColor: theme.canvasDeep,
+                      borderColor: theme.borderStrong,
+                    },
+                  ]}
+                >
+                  <Feather
+                    name="message-circle"
+                    size={14}
+                    color={theme.secondary}
+                  />
+                </Pressable>
+              </View>
+            </View>
           ))}
         </View>
 
-        <Text style={[styles.sectionTitle, { marginTop: 12 }]}>App Settings</Text>
-        <View style={styles.settingsCard}>
+        {/* App Settings */}
+        <View
+          style={[
+            styles.panelCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.borderStrong,
+            },
+          ]}
+        >
+          <Text style={[styles.panelEyebrow, { color: theme.secondary }]}>
+            SAFETY &amp; DEVICE PREFERENCES
+          </Text>
+
           <View style={styles.settingRow}>
             <View style={styles.settingLeft}>
-              <Feather name="bell" size={18} color="#777" />
-              <Text style={styles.settingText}>Push Notifications</Text>
+              <Feather name="bell" size={16} color={theme.subtext} />
+              <Text style={[styles.settingLabel, { color: theme.text }]}>
+                Emergency Push Alerts
+              </Text>
             </View>
             <Switch
               value={pushEnabled}
               onValueChange={setPushEnabled}
-              trackColor={{ false: '#e6e6e6', true: '#ff6b81' }}
-              thumbColor="#fff"
+              trackColor={{
+                false: theme.switchTrackOff,
+                true: theme.accent,
+              }}
+              thumbColor={pushEnabled ? theme.accentInk : theme.switchThumbOff}
             />
           </View>
 
-          <Pressable style={styles.settingRow} onPress={() => router.push('/two-factor')}>
+          <View
+            style={[
+              styles.settingRow,
+              { borderTopWidth: 1, borderTopColor: theme.border },
+            ]}
+          >
             <View style={styles.settingLeft}>
-              <Feather name="shield" size={18} color="#777" />
-              <Text style={styles.settingText}>Two-Factor Authentication</Text>
+              <Feather name="activity" size={16} color={theme.subtext} />
+              <Text style={[styles.settingLabel, { color: theme.text }]}>
+                500ms Haptic SOS Pulse
+              </Text>
             </View>
-            <View style={styles.settingRight}>
-              <Text style={styles.manageText}>Manage</Text>
-              <Feather name="chevron-right" size={18} color="#bdbdbd" />
-            </View>
-          </Pressable>
+            <Switch
+              value={hapticEnabled}
+              onValueChange={setHapticEnabled}
+              trackColor={{
+                false: theme.switchTrackOff,
+                true: theme.sos,
+              }}
+              thumbColor="#ffffff"
+            />
+          </View>
 
-          <Pressable style={styles.settingRow} onPress={() => router.push('/language-settings')}>
+          <View
+            style={[
+              styles.settingRow,
+              { borderTopWidth: 1, borderTopColor: theme.border },
+            ]}
+          >
             <View style={styles.settingLeft}>
-              <Feather name="globe" size={18} color="#777" />
-              <Text style={styles.settingText}>Language Settings</Text>
+              <Feather name="send" size={16} color={theme.subtext} />
+              <Text style={[styles.settingLabel, { color: theme.text }]}>
+                Quick SMS Dispatch Chip
+              </Text>
             </View>
-            <View style={styles.settingRight}>
-              <Text style={styles.manageText}>Manage</Text>
-              <Feather name="chevron-right" size={18} color="#bdbdbd" />
+            <Switch
+              value={autoSmsEnabled}
+              onValueChange={setAutoSmsEnabled}
+              trackColor={{
+                false: theme.switchTrackOff,
+                true: theme.accent,
+              }}
+              thumbColor={
+                autoSmsEnabled ? theme.accentInk : theme.switchThumbOff
+              }
+            />
+          </View>
+
+          <View
+            style={[
+              styles.settingRow,
+              { borderTopWidth: 1, borderTopColor: theme.border },
+            ]}
+          >
+            <View style={styles.settingLeft}>
+              <Feather name="moon" size={16} color={theme.subtext} />
+              <Text style={[styles.settingLabel, { color: theme.text }]}>
+                Midnight Slate Dark Theme
+              </Text>
             </View>
-          </Pressable>
+            <Switch
+              value={isDarkMode}
+              onValueChange={toggleDarkMode}
+              trackColor={{
+                false: theme.switchTrackOff,
+                true: theme.accent,
+              }}
+              thumbColor={isDarkMode ? theme.accentInk : theme.switchThumbOff}
+            />
+          </View>
         </View>
 
-        <View style={styles.actionsList}>
-          <Pressable style={styles.actionRow}>
-            <Feather name="key" size={18} color="#444" />
-            <Text style={styles.actionText}>Change Password</Text>
-          </Pressable>
-
-          <Pressable style={styles.actionRow}>
-            <Feather name="log-out" size={18} color="#444" />
-            <Text style={styles.actionText}>Log Out</Text>
-          </Pressable>
-
-          <Pressable style={[styles.actionRow, { justifyContent: 'flex-start' }]}>
-            <Feather name="trash-2" size={18} color="#ff4d6d" />
-            <Text style={[styles.actionText, { color: '#ff4d6d' }]}>Delete Account</Text>
-          </Pressable>
-        </View>
-
-        <View style={{ height: 120 }} />
+        {/* Sign Out */}
+        <Pressable
+          onPress={() => router.replace('/')}
+          style={({ pressed }) => [
+            styles.signOutBtn,
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.sosBorder,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          <Feather name="log-out" size={16} color={theme.sosBright} />
+          <Text style={[styles.signOutText, { color: theme.sosBright }]}>
+            LOCK &amp; RETURN TO SIGN-IN
+          </Text>
+        </Pressable>
       </ScrollView>
+
+      {/* Edit Medical ID Modal */}
+      <Modal
+        visible={editVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.borderStrong,
+              },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>
+                Update Medical &amp; ID Card
+              </Text>
+              <Pressable onPress={() => setEditVisible(false)}>
+                <Feather name="x" size={20} color={theme.subtext} />
+              </Pressable>
+            </View>
+
+            <Text style={[styles.fieldLabel, { color: theme.subtext }]}>
+              RESPONDER / HOLDER NAME
+            </Text>
+            <TextInput
+              value={draftName}
+              onChangeText={setDraftName}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.canvasDeep,
+                  borderColor: theme.borderStrong,
+                  color: theme.text,
+                },
+              ]}
+            />
+
+            <Text style={[styles.fieldLabel, { color: theme.subtext }]}>
+              EMERGENCY CALLBACK PHONE
+            </Text>
+            <TextInput
+              value={draftPhone}
+              onChangeText={setDraftPhone}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.canvasDeep,
+                  borderColor: theme.borderStrong,
+                  color: theme.text,
+                },
+              ]}
+            />
+
+            <Text style={[styles.fieldLabel, { color: theme.subtext }]}>
+              BLOOD TYPE
+            </Text>
+            <TextInput
+              value={draftBlood}
+              onChangeText={setDraftBlood}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.canvasDeep,
+                  borderColor: theme.borderStrong,
+                  color: theme.text,
+                },
+              ]}
+            />
+
+            <Text style={[styles.fieldLabel, { color: theme.subtext }]}>
+              ALLERGIES / MEDICAL NOTES
+            </Text>
+            <TextInput
+              value={draftAllergies}
+              onChangeText={setDraftAllergies}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.canvasDeep,
+                  borderColor: theme.borderStrong,
+                  color: theme.text,
+                },
+              ]}
+            />
+
+            <Pressable
+              onPress={saveEdit}
+              style={[styles.saveBtn, { backgroundColor: theme.accent }]}
+            >
+              <Text style={[styles.saveBtnText, { color: theme.accentInk }]}>
+                SAVE MEDICAL ID
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       <BottomNavigation currentScreen="Profile" />
     </SafeAreaView>
   );
-
-};
+}
 
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: '#fafafa',
   },
-  header: {
-    height: 64,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-    backgroundColor: '#fff',
-  },
-  headerBack: {
-    position: 'absolute',
-    left: 16,
-  },
-  headerTitle: {
+  scroll: {
     flex: 1,
-    textAlign: 'center',
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#222',
   },
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  profileCard: {
-    backgroundColor: '#fff0f2',
-    borderRadius: 12,
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    marginBottom: 12,
-    alignItems: 'center',
-    width: width - 32,
+    width: '100%',
+    maxWidth: LAYOUT.maxWidth,
     alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 112,
   },
-  avatarWrap: {
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 16,
   },
-  avatarPlaceholder: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: '#fdeff2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
+  eyebrow: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    letterSpacing: 1.5,
+    marginBottom: 6,
   },
-  profileName: {
-    fontSize: 20,
+  title: {
+    fontFamily: Fonts.sans,
+    fontSize: 28,
     fontWeight: '800',
-    color: '#111',
+    letterSpacing: -0.6,
   },
-  badgeRow: {
+  editPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 6,
-    marginBottom: 10,
-  },
-  badgeText: {
-    color: '#ff6b81',
-    fontWeight: '600',
-    fontSize: 12,
-  },
-  editButton: {
-    marginTop: 6,
-    backgroundColor: '#ff1744',
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  editButtonText: {
-    color: '#fff',
-    fontWeight: '700',
-  },
-  infoCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 12,
-    width: width - 32,
-    alignSelf: 'center',
     borderWidth: 1,
-    borderColor: '#f0f0f0',
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  cardTitle: {
-    fontSize: 15,
+  editPillText: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
     fontWeight: '700',
-    marginBottom: 10,
-    color: '#222',
+    letterSpacing: 1.1,
+    marginLeft: 6,
+  },
+  idCard: {
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 14,
+  },
+  cardEyebrow: {
+    fontFamily: Fonts.mono,
+    fontSize: 10,
+    letterSpacing: 1.3,
+    marginBottom: 14,
+  },
+  idHeroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  idCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+  },
+  idCircleText: {
+    fontFamily: Fonts.sans,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  idHeroText: {
+    flex: 1,
+  },
+  idTitle: {
+    fontFamily: Fonts.sans,
+    fontSize: 17,
+    fontWeight: '700',
+    marginBottom: 3,
+  },
+  idSub: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+  },
+  responderBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    marginBottom: 16,
+  },
+  responderBadgeText: {
+    fontFamily: Fonts.mono,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginLeft: 6,
+  },
+  divider: {
+    height: 1,
+    width: '100%',
+    marginBottom: 14,
+  },
+  kvRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  kvKey: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    letterSpacing: 0.6,
+  },
+  kvVal: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  panelCard: {
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 14,
+  },
+  panelHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  panelEyebrow: {
+    fontFamily: Fonts.mono,
+    fontSize: 10,
+    letterSpacing: 1.3,
+    marginBottom: 12,
+  },
+  manageLink: {
+    fontFamily: Fonts.mono,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: 12,
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 8,
+    paddingVertical: 7,
   },
   infoText: {
+    fontFamily: Fonts.sans,
+    fontSize: 14,
     marginLeft: 12,
-    color: '#555',
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#222',
-    marginLeft: 4,
-  },
-  contactsCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    marginTop: 8,
   },
   contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f2f2f2',
+    paddingVertical: 11,
   },
   contactLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    marginRight: 10,
   },
-  contactAvatarPlaceholder: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#f2f2f2',
+  miniCode: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 12,
   },
-  contactAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  miniCodeText: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    fontWeight: '700',
   },
   contactName: {
+    fontFamily: Fonts.sans,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#111',
+    marginBottom: 2,
   },
   contactRole: {
-    color: '#999',
-    fontSize: 12,
-    marginTop: 2,
+    fontFamily: Fonts.mono,
+    fontSize: 11,
   },
-  contactActions: {
+  contactBtnRow: {
     flexDirection: 'row',
-    gap: 8,
+    alignItems: 'center',
   },
-  iconButton: {
-    width: 44,
-    height: 36,
-    borderRadius: 8,
+  smallIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#ececec',
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 8,
-    backgroundColor: '#fff',
-  },
-  settingsCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 10,
-    marginTop: 8,
   },
   settingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f6f6f6',
+    paddingVertical: 11,
   },
   settingLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    marginRight: 12,
   },
-  settingText: {
+  settingLabel: {
+    fontFamily: Fonts.sans,
+    fontSize: 14,
+    fontWeight: '600',
     marginLeft: 12,
-    fontSize: 15,
-    color: '#222',
   },
-  settingRight: {
+  signOutBtn: {
+    height: 50,
+    borderRadius: 25,
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
   },
-  manageText: {
-    color: '#999',
-    marginRight: 8,
+  signOutText: {
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+    marginLeft: 8,
   },
-  actionsList: {
-    marginTop: 14,
-    width: width - 32,
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(6, 10, 15, 0.78)',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
     alignSelf: 'center',
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 20,
   },
-  actionRow: {
+  modalHeader: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f2f2f2',
-    gap: 12,
+    marginBottom: 14,
   },
-  actionText: {
-    marginLeft: 12,
-    color: '#333',
-    fontSize: 15,
+  modalTitle: {
+    fontFamily: Fonts.sans,
+    fontSize: 19,
+    fontWeight: '800',
+  },
+  fieldLabel: {
+    fontFamily: Fonts.mono,
+    fontSize: 10,
+    letterSpacing: 1.2,
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  input: {
+    height: 44,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    fontFamily: Fonts.sans,
+    fontSize: 14,
+  },
+  saveBtn: {
+    marginTop: 18,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveBtnText: {
+    fontFamily: Fonts.mono,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.4,
   },
 });
-
-export default ProfileScreen;
